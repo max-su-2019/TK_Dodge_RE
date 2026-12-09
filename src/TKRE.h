@@ -1,6 +1,5 @@
 #pragma once
 #include <SimpleIni.h>
-#include <xstddef>
 
 class TKRE
 {
