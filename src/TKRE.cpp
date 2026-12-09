@@ -86,9 +86,26 @@ inline bool canDodge(RE::PlayerCharacter* a_pc)
 	auto playerControls = RE::PlayerControls::GetSingleton();
 	bool bIsDodging = false;
 	auto controlMap = RE::ControlMap::GetSingleton();
+#ifdef TKDODGE_NG_BUILD
+	auto actorState = a_pc->AsActorState();
+	auto attackState = actorState->GetAttackState();
+	return a_pc->GetGraphVariableBool("bIsDodging", bIsDodging) && !bIsDodging &&
+	       ((attackState == RE::ATTACK_STATE_ENUM::kNone) || Settings::enableDodgeAttackCancel) &&
+	       (!actorState->IsSprinting() || !Settings::EnableSprintKeyDodge) &&
+	       (controlMap->IsMovementControlsEnabled() && controlMap->IsFightingControlsEnabled()) &&
+	       (!a_pc->IsSneaking() || Settings::enableSneakDodge) &&
+	       playerControls && playerControls->attackBlockHandler && playerControls->attackBlockHandler->IsInputEventHandlingEnabled() &&
+	       playerControls->movementHandler && playerControls->movementHandler->IsInputEventHandlingEnabled() &&
+	       (actorState->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal &&
+	        actorState->GetKnockState() == RE::KNOCK_STATE_ENUM::kNormal &&
+	        actorState->GetFlyState() == RE::FLY_STATE::kNone) &&
+	       !actorState->IsSwimming() && !isJumping(a_pc) && !a_pc->IsInKillMove() &&
+	       (a_pc->AsActorValueOwner()->GetActorValue(RE::ActorValue::kStamina) >= Settings::dodgeStamina);
+#else
 	auto attackState = a_pc->GetAttackState();
 	return a_pc->GetGraphVariableBool("bIsDodging", bIsDodging) && !bIsDodging && ((attackState == RE::ATTACK_STATE_ENUM::kNone) || Settings::enableDodgeAttackCancel) && (!a_pc->IsSprinting() || !Settings::EnableSprintKeyDodge) && (controlMap->IsMovementControlsEnabled() && controlMap->IsFightingControlsEnabled()) && (!a_pc->IsSneaking() || Settings::enableSneakDodge) && playerControls && playerControls->attackBlockHandler && playerControls->attackBlockHandler->inputEventHandlingEnabled && playerControls->movementHandler && playerControls->movementHandler->inputEventHandlingEnabled &&
 	       (a_pc->GetSitSleepState() == RE::SIT_SLEEP_STATE::kNormal && a_pc->GetKnockState() == RE::KNOCK_STATE_ENUM::kNormal && a_pc->GetFlyState() == RE::FLY_STATE::kNone) && !a_pc->IsSwimming() && !isJumping(a_pc) && !a_pc->IsInKillMove() && (a_pc->GetActorValue(RE::ActorValue::kStamina) >= Settings::dodgeStamina);
+#endif
 }
 
 void TKRE::dodge()
@@ -114,7 +131,11 @@ void TKRE::applyDodgeCost()
 {
 	auto pc = RE::PlayerCharacter::GetSingleton();
 	if (pc && !pc->IsGodMode()) {
+#ifdef TKDODGE_NG_BUILD
+		pc->AsActorValueOwner()->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, RE::ActorValue::kStamina, -Settings::dodgeStamina);
+#else
 		pc->As<RE::ActorValueOwner>()->RestoreActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, RE::ActorValue::kStamina, -Settings::dodgeStamina);
+#endif
 	}
 }
 

@@ -113,8 +113,15 @@ using namespace REL::literals;
 // Version
 #include "Version.h"
 
+#ifdef TKDODGE_NG_BUILD
+#	include <spdlog/sinks/basic_file_sink.h>
+#	define INFO(...) SKSE::log::info(__VA_ARGS__)
+#	define DEBUG(...) SKSE::log::debug(__VA_ARGS__)
+#	define WARN(...) SKSE::log::warn(__VA_ARGS__)
+#	define ERROR(...) SKSE::log::error(__VA_ARGS__)
+#else
 // DKUtil
-#include "DKUtil/Logger.hpp"
-
+#	include "DKUtil/Logger.hpp"
+#endif
 
 #define DLLEXPORT extern "C" [[maybe_unused]] __declspec(dllexport)
